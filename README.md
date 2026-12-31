@@ -1,6 +1,8 @@
-# 28-transistor CMOS full adder
+# CMOS Full Adder
 
-I built this one-bit full adder in LTspice for my VLSI Design class at the University of Bridgeport. The sum circuit on the right uses `X` from the carry circuit on the left. Since `X` comes just before the carry inverter, it’s the complement of `Co`.
+I designed this 28-transistor static CMOS full adder in Cadence OrCAD Capture for my VLSI Design class at the University of Bridgeport. The sum and carry outputs matched the truth table for [four input combinations in LTspice](results/ltspice.csv) and [all eight in ngspice](results/ngspice.csv).
+
+In the LTspice schematic below, the sum circuit on the right uses `X` from the carry circuit on the left. Since `X` drives the carry inverter, it’s the complement of `Co`.
 
 ![My LTspice schematic with the carry circuit on the left and the sum circuit on the right](docs/schematic.png)
 
