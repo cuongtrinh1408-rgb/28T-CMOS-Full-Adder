@@ -1,0 +1,18 @@
+28T full adder - one input change per transition
+.include LowpSpiceModel.txt
+.include full_adder.inc
+.temp 27
+V1 VDD 0 5
+* A B Ci: 000 001 101 111 011 010 110 100
+VA A 0 PWL(0 0 400n 0 401n 5 800n 5 801n 0 1200n 0 1201n 5)
+VB B 0 PWL(0 0 600n 0 601n 5 1400n 5 1401n 0)
+VCi Ci 0 PWL(0 0 200n 0 201n 5 1000n 5 1001n 0)
+.control
+set wr_singlescale
+set wr_vecnames
+set numdgt=12
+tran 0.1n 1600n 0 0.1n
+wrdata run.dat v(a) v(b) v(ci) v(co) v(s)
+quit
+.endc
+.end
