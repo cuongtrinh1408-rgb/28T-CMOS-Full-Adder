@@ -1,52 +1,35 @@
 # 28-transistor CMOS full adder
 
-I built a one-bit static CMOS full adder in LTspice for my VLSI Design course at the University of Bridgeport. The original assignment called for four input patterns. To check the other four, I ran a second test in ngspice using the same 28 transistors and Level 3 MOSFET models.
+I built this one-bit full adder in LTspice for my VLSI Design class at the University of Bridgeport. The sum circuit on the right uses `X` from the carry circuit on the left. Since `X` comes just before the carry inverter, it’s the complement of `Co`.
 
-**All eight input combinations produced the expected sum and carry.** The plot shows the order I tested them in. Each label gives A, B and carry-in (Ci), from left to right.
+![My LTspice schematic with the carry circuit on the left and the sum circuit on the right](docs/schematic.png)
 
-![Eight simulated input combinations with carry and sum outputs](docs/eight-vectors.png)
+I used a 5 V supply and a channel length of 2 µm for all 28 transistors. The 14 PMOS devices are 9 µm wide and the 14 NMOS devices are 3 µm wide.
 
-## Checking the outputs
+## LTspice waveforms
 
-The first LTspice run changed several inputs together at two of the three boundaries. For the second run I chose a Gray-code sequence so only one input changes at a time. This makes it easier to trace an output transition back to the input that caused it.
+I held each input pattern for 200 ns and stepped through `010 → 111 → 011 → 100`. The traces from top to bottom are A, B, carry-in, carry-out and sum.
 
-| Run | Input sequence | Settled outputs | Data |
-| --- | --- | --- | --- |
-| Original LTspice 24.1.9 | 010 → 111 → 011 → 100 | 4/4 correct | [Samples](results/ltspice.csv) · [Waveforms](docs/ltspice.png) |
-| Additional ngspice 44.2 | 000 → 001 → 101 → 111 → 011 → 010 → 110 → 100 | 8/8 correct | [Samples](results/ngspice.csv) · [Test circuit](circuit/check_8.cir) |
+![LTspice transient simulation showing A, B, Ci, Co and S over 800 ns](docs/ltspice.png)
 
-The [checker](tools/verify.py) takes the saved point closest to the middle of each 200 ns interval. It checks the input pattern, requires each signal to be within 0.5 V of either rail and tests the arithmetic identity `2 × Co + S = A + B + Ci`. The CSV files include the actual sample times and output voltages.
+At 400 ns, A drops while B and Ci stay high. That changes the result from binary `11` to `10`. The sum drops to 0 and the carry stays at 1. I checked the outputs near the middle of each interval, away from the switching edges. [All four readings](results/ltspice.csv) matched the expected values.
 
-### Timing one transition
+## Stick diagram
 
-Both runs include **111 → 011**. With B and Ci held high, Co stays high and S follows A from high to low. I measured the time between the falling 2.5 V crossings of A and S using linear interpolation between saved points.
+I drew the stick diagram for the ten transistors that generate `X`. I found a common Euler path for the two rows. Placing the gates in the order `B – A – Ci – A – B` kept both diffusion strips continuous.
 
-![Falling edges of A and S from ngspice at 50 percent of the supply](docs/delay.png)
+<img src="docs/stick.jpg" alt="My hand-drawn stick diagram for node X" width="600">
 
-The delay was **0.978 ns in LTspice** and **0.973 ns in ngspice** at 5 V and 27 °C, with a 1 ns input ramp and no added output capacitor. These numbers describe one transition. Other paths, loads and operating conditions could give different delays.
+## Run the circuit
 
-## Circuit
+Open [FullAdder_28T.asc](circuit/FullAdder_28T.asc) in LTspice and run the transient analysis. Keep [the course MOSFET models](circuit/LowpSpiceModel.txt) and [plot settings](circuit/FullAdder_28T.plt) in the same folder as the schematic.
 
-![Original 28-transistor LTspice schematic](docs/schematic.png)
+<details>
+<summary>Additional ngspice simulation (8 of 8 combinations passed)</summary>
 
-The carry network generates X, the complement of Co. An inverter produces Co, and the sum network reuses X. In Boolean notation:
+The [ngspice test](circuit/check_8.cir) uses the [same 28 devices](circuit/full_adder.inc) and changes one input at a time. [All eight combinations](results/ngspice.csv) passed.
 
-- `Co = (A & B) | (Ci & (A | B))`
-- `S = (X & (A | B | Ci)) | (A & B & Ci) = A ^ B ^ Ci`
-
-The 14 PMOS devices have W/L = 9 µm / 2 µm and their bodies connect to VDD. The 14 NMOS devices have W/L = 3 µm / 2 µm and their bodies connect to ground. The [SPICE device list](circuit/full_adder.inc) uses the node names from the LTspice netlist.
-
-### Layout sketch for X
-
-I used the common Euler order **B – A – Ci – A – B** to keep both diffusion strips continuous across the ten transistors in the carry network. The carry inverter and the sum network are outside this sketch.
-
-[Hand-drawn stick diagram](docs/stick.jpg) · [Color reference with layer labels](docs/x-block.png)
-
-![Hand-drawn stick diagram for the carry network](docs/stick.jpg)
-
-## Reproduce the checks
-
-**ngspice** · From the repository root, run the following commands with ngspice and Python 3.9 or later. The check uses Python's standard library.
+To repeat the extra check, run these commands from the repository root with ngspice and Python 3.9 or later.
 
 ```sh
 cd circuit
@@ -55,8 +38,8 @@ cd ..
 python3 tools/verify.py circuit/run.dat
 ```
 
-To regenerate the two ngspice figures, install Matplotlib and run `python3 tools/plot.py`.
+The [verification script](tools/verify.py) checks that each sampled voltage is within 0.5 V of a supply rail and that `2 × Co + S = A + B + Ci`. It can also read the original LTspice 24.1.9 binary format with `python3 tools/verify.py circuit/FullAdder_28T.raw`. Each run updates its own CSV in `results/`.
 
-**LTspice** · Open [FullAdder_28T.asc](circuit/FullAdder_28T.asc) in LTspice, keeping the model and plot files in the same directory. Run the transient analysis. The plot settings display A, B, Ci, Co and S. To check a saved run, use `python3 tools/verify.py circuit/FullAdder_28T.raw` from the repository root. The reader expects the interleaved binary transient format used by LTspice 24.1.9 on Windows.
+For the `111 → 011` transition, the falling edges of A and S crossed 2.5 V about 0.98 ns apart in LTspice and 0.97 ns apart in ngspice. These delays apply to that one transition at 5 V and 27 °C, with a 1 ns input ramp and no added output capacitor.
 
-Each check refreshes its corresponding CSV in `results/`. The schematic implements the topology assigned in the Fall 2026 VLSI Design project. [LowpSpiceModel.txt](circuit/LowpSpiceModel.txt) contains the course-supplied MbreakN and MbreakP model parameters.
+</details>

@@ -5,3 +5,7 @@
 __pycache__/
 .DS_Store
 circuit/run.dat
+
+# Local plots from tools/plot.py
+/docs/eight-vectors.png
+/docs/delay.png
