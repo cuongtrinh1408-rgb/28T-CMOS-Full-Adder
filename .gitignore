@@ -1,0 +1,7 @@
+*.raw
+*.log
+*.net
+*.bak
+__pycache__/
+.DS_Store
+circuit/run.dat
